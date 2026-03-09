@@ -119,8 +119,8 @@ namespace SharpDisasm.Udis86
         {
             ushort r, ret;
 
-            ret = (ushort)inp_next(ref u);
-            r = (ushort)inp_next(ref u);
+            ret = inp_next(ref u);
+            r = inp_next(ref u);
             return (ushort)(ret | (r << 8));
         }
 
@@ -129,12 +129,12 @@ namespace SharpDisasm.Udis86
         {
             UInt32 r, ret;
 
-            ret = (UInt32)inp_next(ref u);
-            r = (UInt32)inp_next(ref u);
+            ret = inp_next(ref u);
+            r = inp_next(ref u);
             ret = ret | (r << 8);
-            r = (UInt32)inp_next(ref u);
+            r = inp_next(ref u);
             ret = ret | (r << 16);
-            r = (UInt32)inp_next(ref u);
+            r = inp_next(ref u);
             return ret | (r << 24);
         }
 
@@ -415,7 +415,7 @@ namespace SharpDisasm.Udis86
             size = resolve_operand_size(ref u, size);
             switch (type)
             {
-                case reg_class.REGCLASS_GPR: reg = (int)decode_gpr(ref u, size, (byte)num); break;
+                case reg_class.REGCLASS_GPR: reg = (int)decode_gpr(ref u, size, num); break;
                 case reg_class.REGCLASS_MMX: reg = (int)ud_type.UD_R_MM0 + (num & 7); break;
                 case reg_class.REGCLASS_XMM: reg = num + (int)(size == ud_operand_size.SZ_QQ ? ud_type.UD_R_YMM0 : ud_type.UD_R_XMM0); break;
                 case reg_class.REGCLASS_CR: reg = (int)ud_type.UD_R_CR0 + num; break;
@@ -740,7 +740,7 @@ namespace SharpDisasm.Udis86
         int
         decode_vex_immreg(ref ud u, ref ud_operand opr, ud_operand_size size)
         {
-            byte imm = (byte)inp_next(ref u);
+            byte imm = inp_next(ref u);
             byte mask = (byte)(u.dis_mode == 64 ? 0xf : 0x7);
             if (u.error != 0) return u.error;
             Debug.Assert(u.vex_op != 0);
@@ -1205,8 +1205,8 @@ namespace SharpDisasm.Udis86
             }
             else
             {
-                u.vex_op = (byte)inp_curr(ref u);
-                u.vex_b1 = (byte)inp_next(ref u);
+                u.vex_op = inp_curr(ref u);
+                u.vex_b1 = inp_next(ref u);
                 if (u.vex_op == 0xc4)
                 {
                     byte pp, m;

@@ -20,12 +20,12 @@ namespace MinHook {
         public void Enable(bool enable = true) {
 
             MemoryProtection oldProtect;
-            long patchSize = Marshal.SizeOf(typeof(JMPCALL_REL));
+            long patchSize = Marshal.SizeOf<JMPCALL_REL>();
             IntPtr patchTarget = trampoline.Target;
 
             if (trampoline.PatchAbove) {
-                patchTarget = patchTarget - Marshal.SizeOf(typeof(JMPCALL_REL));
-                patchSize += Marshal.SizeOf(typeof(JMP_REL_SHORT));
+                patchTarget = patchTarget - Marshal.SizeOf<JMPCALL_REL>();
+                patchSize += Marshal.SizeOf<JMP_REL_SHORT>();
             }
 
             if(!VirtualProtect(patchTarget, (UIntPtr)patchSize, MemoryProtection.ExecuteReadWrite, out oldProtect)) {
@@ -37,7 +37,7 @@ namespace MinHook {
                 JMPCALL_REL jmp = new JMPCALL_REL(0xE9);
 
                 if (IntPtr.Size == 8) {
-                    long rel = ((long)trampoline.Relay - ((long)patchTarget + Marshal.SizeOf(jmp)));
+                    long rel = (trampoline.Relay - ((long)patchTarget + Marshal.SizeOf(jmp)));
                     jmp.SetOperand((uint)rel);
                 } else {
                     jmp.SetOperand((uint)((ulong)trampoline.Detour - ((ulong)patchTarget + (ulong)Marshal.SizeOf(jmp))));
@@ -46,21 +46,21 @@ namespace MinHook {
                 Marshal.StructureToPtr(jmp, patchTarget, false);
 
                 if (trampoline.PatchAbove) {
-                    JMP_REL_SHORT shortJmp = new JMP_REL_SHORT(0xEB, (byte)(0 - (Marshal.SizeOf(typeof(JMP_REL_SHORT)) + Marshal.SizeOf(jmp))));
+                    JMP_REL_SHORT shortJmp = new JMP_REL_SHORT(0xEB, (byte)(0 - (Marshal.SizeOf<JMP_REL_SHORT>() + Marshal.SizeOf(jmp))));
                     Marshal.StructureToPtr(shortJmp, trampoline.Target, false);
                 }
             } else {
 
                 if (trampoline.PatchAbove) {
-                    Marshal.Copy(trampoline.Backup, 0, patchTarget, Marshal.SizeOf(typeof(JMPCALL_REL)) + Marshal.SizeOf(typeof(JMP_REL_SHORT)));
+                    Marshal.Copy(trampoline.Backup, 0, patchTarget, Marshal.SizeOf<JMPCALL_REL>() + Marshal.SizeOf<JMP_REL_SHORT>());
                 } else {
-                    Marshal.Copy(trampoline.Backup, 0, patchTarget, Marshal.SizeOf(typeof(JMPCALL_REL)));
+                    Marshal.Copy(trampoline.Backup, 0, patchTarget, Marshal.SizeOf<JMPCALL_REL>());
                 }
             }
 
             VirtualProtect(patchTarget, (UIntPtr)patchSize, oldProtect, out _);
 
-            FlushInstructionCache((IntPtr)(-1), patchTarget, (UIntPtr)patchSize);
+            FlushInstructionCache(-1, patchTarget, (UIntPtr)patchSize);
             Enabled = true; 
         }
     }

@@ -30,7 +30,7 @@ namespace MinHook {
 
             lock (this) {
                 var hook = new Hook(target, Marshal.GetFunctionPointerForDelegate(detour), memoryAllocator.AllocateBuffer(target));
-                Func original = (Func)Marshal.GetDelegateForFunctionPointer(hook.Original, typeof(Func));
+                Func original = Marshal.GetDelegateForFunctionPointer<Func>(hook.Original);
                 originalHookMapping.Add(original, hook);
 
                 //Main purpose of this is to make sure the detour delegate

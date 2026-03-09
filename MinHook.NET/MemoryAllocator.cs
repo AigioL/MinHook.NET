@@ -53,7 +53,7 @@ namespace MinHook {
             for(int idx = 0; idx < 64; idx++) {
                 if( ((freeBitMap >> idx) & 1) == 1) {
                     freeBitMap ^= (1ul << idx);
-                    return new MemorySlot((IntPtr)((long)BaseAddress + (idx * MEMORY_SLOT_SIZE)), idx);
+                    return new MemorySlot((IntPtr)(BaseAddress + (idx * MEMORY_SLOT_SIZE)), idx);
                 }
             }
 
@@ -223,9 +223,9 @@ namespace MinHook {
                 if ((ulong)mbi.AllocationBase < allocationGranularity)
                     break;
 
-                tryAddr = (IntPtr)((ulong)mbi.BaseAddress + (ulong)mbi.RegionSize);
+                tryAddr = (IntPtr)(mbi.BaseAddress + (ulong)mbi.RegionSize);
 
-                tryAddr = (IntPtr)((long)tryAddr + (allocationGranularity - 1));
+                tryAddr = (IntPtr)(tryAddr + (allocationGranularity - 1));
                 tryAddr = (IntPtr)((ulong)tryAddr - ((ulong)tryAddr % allocationGranularity));
             }
 

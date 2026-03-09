@@ -101,13 +101,13 @@ namespace SharpDisasm
             switch (size)
             {
                 case 8:
-                    return (signed ? (object)UdOperand.lval.@sbyte : (object)UdOperand.lval.ubyte);
+                    return (signed ? UdOperand.lval.@sbyte : UdOperand.lval.ubyte);
                 case 16:
-                    return (signed ? (object)UdOperand.lval.sword : (object)UdOperand.lval.uword);
+                    return (signed ? UdOperand.lval.sword : UdOperand.lval.uword);
                 case 32:
-                    return (signed ? (object)UdOperand.lval.sdword : (object)UdOperand.lval.udword);
+                    return (signed ? UdOperand.lval.sdword : UdOperand.lval.udword);
                 case 64:
-                    return (signed ? (object)UdOperand.lval.sqword : (object)UdOperand.lval.uqword);
+                    return (signed ? UdOperand.lval.sqword : UdOperand.lval.uqword);
                 default:
                     return (long)0;
             }

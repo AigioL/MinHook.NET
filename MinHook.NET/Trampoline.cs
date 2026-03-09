@@ -5,27 +5,34 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using static MinHook.Utils;
 
-namespace MinHook {
-    internal sealed class Trampoline{
+namespace MinHook
+{
+    internal sealed class Trampoline
+    {
 
-        public interface AddressSupport {
+        public interface AddressSupport
+        {
             void SetAddress(IntPtr address);
         }
 
-        public interface OperandSupport {
+        public interface OperandSupport
+        {
             void SetOperand(uint operand);
         }
 
-        public interface OpcodeSupport {
+        public interface OpcodeSupport
+        {
             void SetOpcode(byte opcode);
         }
 
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct JMP_REL_SHORT {
+        public struct JMP_REL_SHORT
+        {
             byte opcode;      // EB xx: JMP +2+xx
             byte operand;
 
-            public JMP_REL_SHORT(byte opcode, byte operand) {
+            public JMP_REL_SHORT(byte opcode, byte operand)
+            {
                 this.opcode = opcode;
                 this.operand = operand;
             }
@@ -33,43 +40,50 @@ namespace MinHook {
 
         // 32-bit direct relative jump/call.
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        public struct JMPCALL_REL : OperandSupport {
+        public struct JMPCALL_REL : OperandSupport
+        {
             byte opcode;             // E9/E8 xxxxxxxx: JMP/CALL +5+xxxxxxxx
             public uint operand;     // Relative destination address
 
-            public JMPCALL_REL(byte opcode) {
+            public JMPCALL_REL(byte opcode)
+            {
                 this.opcode = opcode;
                 operand = 0;
             }
- 
-            public void SetOperand(uint operand) {
+
+            public void SetOperand(uint operand)
+            {
                 this.operand = operand;
             }
         }
 
         // 64-bit indirect absolute jump.
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        struct JMP_ABS : AddressSupport {
+        struct JMP_ABS : AddressSupport
+        {
             byte opcode0;     // FF25 00000000: JMP [+6]
             byte opcode1;
             uint dummy;
             public ulong address;     // Absolute destination address
 
-            public JMP_ABS(IntPtr addr) {
+            public JMP_ABS(IntPtr addr)
+            {
                 opcode0 = 0xFF;
                 opcode1 = 0x25;
                 dummy = 0;
                 address = (ulong)addr;
             }
 
-            public void SetAddress(IntPtr address) {
+            public void SetAddress(IntPtr address)
+            {
                 this.address = (ulong)address;
             }
         }
 
         // 64-bit indirect absolute call.
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        struct CALL_ABS : AddressSupport {
+        struct CALL_ABS : AddressSupport
+        {
             byte opcode0;     // FF15 00000002: CALL [+6]
             byte opcode1;
             uint dummy0;
@@ -77,7 +91,8 @@ namespace MinHook {
             byte dummy2;
             public ulong address;    // Absolute destination address
 
-            public CALL_ABS(IntPtr addr) {
+            public CALL_ABS(IntPtr addr)
+            {
                 opcode0 = 0xFF;
                 opcode1 = 0x15;
                 dummy0 = 0x000000002;
@@ -86,36 +101,42 @@ namespace MinHook {
                 address = (ulong)addr;
             }
 
-            public void SetAddress(IntPtr address) {
+            public void SetAddress(IntPtr address)
+            {
                 this.address = (ulong)address;
             }
         }
 
         // 32-bit direct relative conditional jumps.
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        struct JCC_REL : OperandSupport, OpcodeSupport {
+        struct JCC_REL : OperandSupport, OpcodeSupport
+        {
             byte opcode0;     // 0F8* xxxxxxxx: J** +6+xxxxxxxx
             byte opcode1;
             uint operand;     // Relative destination address
 
-            public JCC_REL(uint operand) {
+            public JCC_REL(uint operand)
+            {
                 opcode0 = 0x0F;
                 opcode1 = 0x80;
                 this.operand = operand;
             }
 
-            public void SetOpcode(byte opcode) {
+            public void SetOpcode(byte opcode)
+            {
                 this.opcode1 = opcode;
             }
 
-            public void SetOperand(uint operand) {
+            public void SetOperand(uint operand)
+            {
                 this.operand = operand;
             }
         }
 
         // 64bit indirect absolute conditional jumps that x64 lacks.
         [StructLayout(LayoutKind.Sequential, Pack = 1)]
-        struct JCC_ABS : AddressSupport, OpcodeSupport {
+        struct JCC_ABS : AddressSupport, OpcodeSupport
+        {
             byte opcode;      // 7* 0E:         J** +16
             byte dummy0;
             byte dummy1;      // FF25 00000000: JMP [+6]
@@ -123,7 +144,8 @@ namespace MinHook {
             uint dummy3;
             public ulong address;    // Absolute destination address
 
-            public JCC_ABS(IntPtr addr) {
+            public JCC_ABS(IntPtr addr)
+            {
                 opcode = 0x70;
                 dummy0 = 0x0E;
                 dummy1 = 0xFF;
@@ -132,18 +154,20 @@ namespace MinHook {
                 address = (ulong)addr;
             }
 
-            public void SetAddress(IntPtr address) {
+            public void SetAddress(IntPtr address)
+            {
                 this.address = (ulong)address;
             }
 
-            public void SetOpcode(byte opcode) {
+            public void SetOpcode(byte opcode)
+            {
                 this.opcode = opcode;
             }
-        }  
-                
+        }
+
         public IntPtr Target { get; private set; }
         public IntPtr Detour { get; private set; }
-        public IntPtr Tramp { get; private set; } 
+        public IntPtr Tramp { get; private set; }
         public IntPtr Relay { get; private set; }
         public bool PatchAbove { get; private set; }
         public uint InstructionBoundaries { get; private set; }
@@ -162,7 +186,8 @@ namespace MinHook {
         [SuppressMessage("CodeQuality", "IDE0052:Remove unread private members", Justification = "MemorySlot has unmanged resources that we need to hold onto to prevent GC")]
         readonly MemorySlot memorySlot;
 
-        public Trampoline(IntPtr target, IntPtr detour, MemorySlot memorySlot ) {
+        public Trampoline(IntPtr target, IntPtr detour, MemorySlot memorySlot)
+        {
 
             Target = target;
             Detour = detour;
@@ -174,31 +199,22 @@ namespace MinHook {
             IntPtr jmpDest = IntPtr.Zero;
             IntPtr instBuf = Marshal.AllocHGlobal(16);
             bool finished = false;
-            bool is64 = IntPtr.Size == 8;
-            object jmp;
-            object call;
-            object jcc;
-           
-            if (is64) {
-                call = new CALL_ABS(IntPtr.Zero);
-                jmp = new JMP_ABS(IntPtr.Zero);
-                jcc = new JCC_ABS(IntPtr.Zero);
-            } else {
-                call = new JMPCALL_REL(0xE8);
-                jmp = new JMPCALL_REL(0xE9);
-                jcc = new JCC_REL(0);
-            }            
+            bool is64 = Environment.Is64BitProcess;
 
-            do {
-                object srcObj = null;
+            (CALL_ABS call, JMP_ABS jmp, JCC_ABS jcc) x64 = is64 ? (new CALL_ABS(IntPtr.Zero), new JMP_ABS(IntPtr.Zero), new JCC_ABS(IntPtr.Zero)) : default;
+            (JMPCALL_REL call, JMPCALL_REL jmp, JCC_REL jcc) x86 = is64 ? default : (new JMPCALL_REL(0xE8), new JMPCALL_REL(0xE9), new JCC_REL(0));
+
+            do
+            {
+                Action<nint, bool> funcSrcObjToPtr = null;
                 uint copySize;
                 IntPtr copySrc;
-                IntPtr oldInst = (IntPtr)((long)Target + oldPos);
-                IntPtr newInst = (IntPtr)((long)Tramp + newPos);
-               
+                IntPtr oldInst = (IntPtr)(Target + oldPos);
+                IntPtr newInst = (IntPtr)(Tramp + newPos);
+
                 Disassembler disasm = new Disassembler(oldInst, 16, is64 ? ArchitectureMode.x86_64 : ArchitectureMode.x86_32, 0, true);
                 disasm.Disassemble();
-                
+
                 Instruction inst = disasm.NextInstruction();
 
                 if (inst.Error)
@@ -207,21 +223,27 @@ namespace MinHook {
                 copySrc = oldInst;
                 copySize = (uint)inst.Length;
 
-                if(oldPos >= Marshal.SizeOf(typeof(JMPCALL_REL))) {
-
-                    if (is64) {
-                        ((AddressSupport)jmp).SetAddress(oldInst);
-                    } else {
-                        ((OperandSupport)jmp).SetOperand((uint)((uint)oldInst - ((uint)newInst + Marshal.SizeOf(jmp))));
+                if (oldPos >= Marshal.SizeOf<JMPCALL_REL>())
+                {
+                    if (is64)
+                    {
+                        x64.jmp.SetAddress(oldInst);
+                        funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x64.jmp, p, b);
+                        copySize = (uint)Marshal.SizeOf(x64.jmp);
+                    }
+                    else
+                    {
+                        x86.jmp.SetOperand((uint)((uint)oldInst - ((uint)newInst + Marshal.SizeOf(x86.jmp))));
+                        funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x86.jmp, p, b);
+                        copySize = (uint)Marshal.SizeOf(x86.jmp);
                     }
 
-                    srcObj = jmp;
-                    copySize = (uint)Marshal.SizeOf(jmp);
                     finished = true;
 
-                }else if (is64 && inst.HasModRM && ((inst.ModRM & 0xC7) == 0x5)) {
-
-                    byte modRMReg = (byte)((inst.ModRM & 0x3f) >> 3);                    
+                }
+                else if (is64 && inst.HasModRM && ((inst.ModRM & 0xC7) == 0x5))
+                {
+                    byte modRMReg = (byte)((inst.ModRM & 0x3f) >> 3);
                     copySrc = instBuf;
                     CopyMemory(instBuf, oldInst, (int)copySize);
 
@@ -230,104 +252,140 @@ namespace MinHook {
                     IntPtr relAddr = (IntPtr)((long)instBuf + inst.Length - immLen - 4);
                     uint updatedRel = (uint)((ulong)oldInst + (ulong)inst.Length + inst.Operands[0].LvalUDWord - ((ulong)newInst + (ulong)inst.Length));
                     Marshal.WriteInt32(relAddr, (int)updatedRel);
-                    
+
                     // Complete function if JMP (FF /4)
                     if (inst.Bytes[0] == 0xFF & modRMReg == 4)
                         finished = true;
-              
-                } else if(inst.Mnemonic == ud_mnemonic_code.UD_Icall) {
 
+                }
+                else if (inst.Mnemonic == ud_mnemonic_code.UD_Icall)
+                {
                     IntPtr dest = (IntPtr)((long)oldInst + inst.Length + inst.Operands[0].LvalSDWord);
 
-                    if (is64) {
-                        ((AddressSupport)call).SetAddress(dest);
-                    } else {
-                        ((OperandSupport)call).SetOperand((uint)dest - (uint)(newInst + Marshal.SizeOf(call)));
+                    if (is64)
+                    {
+                        x64.call.SetAddress(dest);
+                        funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x64.call, p, b);
+                        copySize = (uint)Marshal.SizeOf(x64.call);
+                    }
+                    else
+                    {
+                        x86.call.SetOperand((uint)dest - (uint)(newInst + Marshal.SizeOf(x86.call)));
+                        funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x86.call, p, b);
+                        copySize = (uint)Marshal.SizeOf(x86.call);
                     }
 
-                    srcObj = call;
-                    copySize = (uint)Marshal.SizeOf(call);
-
-                }else if( (inst.Bytes[0] & 0xFD) == 0xE9) {
-
+                }
+                else if ((inst.Bytes[0] & 0xFD) == 0xE9)
+                {
                     IntPtr dest = oldInst + inst.Length;
 
-                    if ((inst.Bytes[0] == 0xE9)) { //short JMP
+                    if ((inst.Bytes[0] == 0xE9))
+                    { //short JMP
                         dest = IntPtr.Add(dest, inst.Operands[0].LvalByte);
-                    } else {
+                    }
+                    else
+                    {
                         dest = IntPtr.Add(dest, inst.Operands[0].LvalSDWord);
                     }
 
-                    if((long)Target <= (long)dest && (long)dest < ( (long)Target + Marshal.SizeOf(typeof(JMPCALL_REL)))) {
-                        if((long)jmpDest < (long)dest) {
+                    if (Target <= (long)dest && dest < ((long)Target + Marshal.SizeOf<JMPCALL_REL>()))
+                    {
+                        if (jmpDest < (long)dest)
+                        {
                             jmpDest = dest;
                         }
-                    } else {
-
-                        if (is64) {
-                            ((AddressSupport)jmp).SetAddress(dest);
-                        } else {
-                            ((OperandSupport)jmp).SetOperand((uint)((uint)dest - ((uint)newInst + Marshal.SizeOf(jmp))));
+                    }
+                    else
+                    {
+                        if (is64)
+                        {
+                            x64.jmp.SetAddress(dest);
+                            funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x64.call, p, b);
+                            copySize = (uint)Marshal.SizeOf(x64.jmp);
+                        }
+                        else
+                        {
+                            x86.jmp.SetOperand((uint)((uint)dest - ((uint)newInst + Marshal.SizeOf(x86.jmp))));
+                            funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x86.call, p, b);
+                            copySize = (uint)Marshal.SizeOf(x86.jmp);
                         }
 
-                        srcObj = jmp;
-                        copySize = (uint)Marshal.SizeOf(jmp);
-                        finished = ((long)oldInst >= (long)jmpDest);
+                        finished = (oldInst >= (long)jmpDest);
                     }
 
 
-                }else if(inst.Length >= 2 && 
-                            ( (inst.Bytes[0] & 0xF0) == 0x70) || 
-                            ( (inst.Bytes[0] & 0xFC) == 0xE0) ||
-                            ( inst.Bytes[0] == 0xF0 && (inst.Bytes[1] & 0xF0) == 0x80) ){
+                }
+                else if (inst.Length >= 2 &&
+                            ((inst.Bytes[0] & 0xF0) == 0x70) ||
+                            ((inst.Bytes[0] & 0xFC) == 0xE0) ||
+                            (inst.Bytes[0] == 0xF0 && (inst.Bytes[1] & 0xF0) == 0x80))
+                {
                     //Jcc Handler
 
                     IntPtr dest = oldInst + inst.Length;
 
-                    if( (inst.Bytes[0] & 0xF0) == 0x70 ||
-                        (inst.Bytes[0] & 0xFC) == 0xE0) {
+                    if ((inst.Bytes[0] & 0xF0) == 0x70 ||
+                        (inst.Bytes[0] & 0xFC) == 0xE0)
+                    {
 
                         dest = IntPtr.Add(dest, inst.Operands[0].LvalByte);
-                    } else {
+                    }
+                    else
+                    {
                         dest = IntPtr.Add(dest, (int)inst.Operands[0].LvalUDWord);
                     }
 
-                    if((long)Target <= (long)dest && (long)dest < ((long)Target + Marshal.SizeOf(typeof(JMPCALL_REL)))){
-                        if((long)jmpDest < (long)dest) {
+                    if (Target <= (long)dest && dest < ((long)Target + Marshal.SizeOf<JMPCALL_REL>()))
+                    {
+                        if (jmpDest < (long)dest)
+                        {
                             jmpDest = dest;
                         }
-                    }else if( (inst.Bytes[0] & 0xFC) == 0xE0) {
+                    }
+                    else if ((inst.Bytes[0] & 0xFC) == 0xE0)
+                    {
                         throw new Exception("LOOPx/Jxx to the outside not supported");
-                    } else {
-
+                    }
+                    else
+                    {
                         byte cond = (byte)((inst.Bytes[0] != 0x0F ? inst.Bytes[0] : inst.Bytes[1]) & 0xF0);
 
-                        if (is64) {
-                            ((OpcodeSupport)jcc).SetOpcode((byte)(0x71 ^ cond));
-                            ((AddressSupport)jcc).SetAddress(dest);
-                        } else {
-                            ((OpcodeSupport)jcc).SetOpcode((byte)(0x80 ^ cond));
-                            ((OperandSupport)jcc).SetOperand((uint)((uint)dest - ((uint)newInst + Marshal.SizeOf(jcc))));
+                        if (is64)
+                        {
+                            x64.jcc.SetOpcode((byte)(0x71 ^ cond));
+                            x64.jcc.SetAddress(dest);
+                            funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x64.jcc, p, b);
+                            copySize = (uint)Marshal.SizeOf(x64.jcc);
                         }
-
-                        srcObj = jcc;
-                        copySize = (uint)Marshal.SizeOf(jcc);
+                        else
+                        {
+                            x86.jcc.SetOpcode((byte)(0x80 ^ cond));
+                            x86.jcc.SetOperand((uint)((uint)dest - ((uint)newInst + Marshal.SizeOf(x86.jcc))));
+                            funcSrcObjToPtr = (p, b) => Marshal.StructureToPtr(x86.jcc, p, b);
+                            copySize = (uint)Marshal.SizeOf(x86.jcc);
+                        }
                     }
 
-                }else if(inst.Mnemonic == ud_mnemonic_code.UD_Iret || inst.Mnemonic == ud_mnemonic_code.UD_Iretf) {
+                }
+                else if (inst.Mnemonic == ud_mnemonic_code.UD_Iret || inst.Mnemonic == ud_mnemonic_code.UD_Iretf)
+                {
 
-                    finished = ((long)oldInst >= (long)jmpDest);
+                    finished = (oldInst >= (long)jmpDest);
                 }
 
-                if((long)oldInst < (long)jmpDest && copySize != inst.Length) {
+                if (oldInst < (long)jmpDest && copySize != inst.Length)
+                {
                     throw new Exception("Can't alter intruction length in a branch");
                 }
 
-                if((newPos + copySize) > TrampolineMaxSize) {
+                if ((newPos + copySize) > TrampolineMaxSize)
+                {
                     throw new Exception("Trampoline function too big");
                 }
 
-                if(InstructionBoundaries > OldInstructionBoundaries.Length) {
+                if (InstructionBoundaries > OldInstructionBoundaries.Length)
+                {
                     throw new Exception("Trampoline has too many instructions");
                 }
 
@@ -335,83 +393,99 @@ namespace MinHook {
                 NewInstructionBoundaries[InstructionBoundaries] = (byte)newPos;
                 InstructionBoundaries++;
 
-                if (srcObj != null) { 
+                if (funcSrcObjToPtr != null)
+                {
                     IntPtr data = Marshal.AllocHGlobal((int)copySize);
-                    Marshal.StructureToPtr(srcObj, data, false);
-                    CopyMemory((IntPtr)((long)Tramp + newPos), data, (int)copySize);
+                    funcSrcObjToPtr(data, false);
+                    CopyMemory((IntPtr)(Tramp + newPos), data, (int)copySize);
                     Marshal.FreeHGlobal(data);
-                } else {
-                    CopyMemory((IntPtr)((long)Tramp + newPos), copySrc, (int)copySize);
                 }
-               
+                else
+                {
+                    CopyMemory((IntPtr)(Tramp + newPos), copySrc, (int)copySize);
+                }
+
                 newPos += copySize;
-                oldPos += (uint)inst.Length;            
+                oldPos += (uint)inst.Length;
 
             } while (!finished);
 
 
-            if (oldPos < Marshal.SizeOf(typeof(JMPCALL_REL))
+            if (oldPos < Marshal.SizeOf<JMPCALL_REL>()
 
-                && IsCodePadding((IntPtr)((long)Target + oldPos), (int)(Marshal.SizeOf(typeof(JMPCALL_REL)) - oldPos))) {
+                && IsCodePadding((IntPtr)(Target + oldPos), (int)(Marshal.SizeOf<JMPCALL_REL>() - oldPos)))
+            {
 
-                if (oldPos < Marshal.SizeOf(typeof(JMP_REL_SHORT))
-                    && IsCodePadding((IntPtr)((long)Target + oldPos), (int)(Marshal.SizeOf(typeof(JMP_REL_SHORT)) - oldPos))) {
+                if (oldPos < Marshal.SizeOf<JMP_REL_SHORT>()
+                    && IsCodePadding((IntPtr)(Target + oldPos), (int)(Marshal.SizeOf<JMP_REL_SHORT>() - oldPos)))
+                {
 
                     throw new Exception("Not enough space for patch");
                 }
 
-                if (!IsExecutableAddress( (IntPtr) ( (long)Target - Marshal.SizeOf(typeof(JMPCALL_REL))))) {
+                if (!IsExecutableAddress((IntPtr)((long)Target - Marshal.SizeOf<JMPCALL_REL>())))
+                {
                     throw new Exception("Not enought space for patch");
                 }
 
-                if (!IsCodePadding((IntPtr)((long)Target - Marshal.SizeOf(typeof(JMPCALL_REL))), Marshal.SizeOf(typeof(JMPCALL_REL)))) {
+                if (!IsCodePadding((IntPtr)((long)Target - Marshal.SizeOf<JMPCALL_REL>()), Marshal.SizeOf<JMPCALL_REL>()))
+                {
                     throw new Exception("Not enought space for patch");
                 }
 
                 PatchAbove = true;
             }
 
-            if (is64) {
-                ((AddressSupport)jmp).SetAddress(Detour);
-                Relay = (IntPtr)((long)Tramp + newPos);
+            if (is64)
+            {
+                x64.jmp.SetAddress(Detour);
+                Relay = (IntPtr)(Tramp + newPos);
 
-                IntPtr data = Marshal.AllocHGlobal((int)Marshal.SizeOf(jmp));
-                Marshal.StructureToPtr(jmp, data, false);
-                CopyMemory(Relay, data, Marshal.SizeOf(jmp));
-                Marshal.FreeHGlobal(data);              
+                IntPtr data = Marshal.AllocHGlobal(Marshal.SizeOf(x64.jmp));
+                Marshal.StructureToPtr(x64.jmp, data, false);
+                CopyMemory(Relay, data, Marshal.SizeOf(x64.jmp));
+                Marshal.FreeHGlobal(data);
             }
 
             BackupPrologue();
         }
 
-        void BackupPrologue() {
-            
-            if (PatchAbove) {
+        void BackupPrologue()
+        {
 
-                Marshal.Copy((IntPtr)((long)Target - Marshal.SizeOf(typeof(JMPCALL_REL))), 
-                    Backup, 0, Marshal.SizeOf(typeof(JMPCALL_REL)) + Marshal.SizeOf(typeof(JMP_REL_SHORT)));
+            if (PatchAbove)
+            {
 
-            } else {
-                Marshal.Copy(Target, Backup, 0, Marshal.SizeOf(typeof(JMPCALL_REL)));
+                Marshal.Copy((IntPtr)((long)Target - Marshal.SizeOf<JMPCALL_REL>()),
+                    Backup, 0, Marshal.SizeOf<JMPCALL_REL>() + Marshal.SizeOf<JMP_REL_SHORT>());
+
+            }
+            else
+            {
+                Marshal.Copy(Target, Backup, 0, Marshal.SizeOf<JMPCALL_REL>());
             }
         }
 
-        bool IsExecutableAddress(IntPtr address) {
+        static bool IsExecutableAddress(IntPtr address)
+        {
             MEMORY_BASIC_INFORMATION mi = new MEMORY_BASIC_INFORMATION();
             VirtualQuery(address, ref mi, Marshal.SizeOf(mi));
             return (mi.State == MemoryState.Commited && (mi.Protect & PAGE_EXECUTE_FLAGS) > 0);
         }
 
-        bool IsCodePadding(IntPtr codePtr, int len) {
+        static bool IsCodePadding(IntPtr codePtr, int len)
+        {
 
             var code = new byte[len];
             Marshal.Copy(codePtr, code, 0, len);
 
-            if(code[0] != 0x00 && code[0] != 0x90 && code[0] != 0xCC) {
+            if (code[0] != 0x00 && code[0] != 0x90 && code[0] != 0xCC)
+            {
                 return false;
             }
 
-            for(int idx = 1; idx < code.Length; ++idx) {
+            for (int idx = 1; idx < code.Length; ++idx)
+            {
                 if (code[idx] != code[0])
                     return false;
             }
