@@ -71,7 +71,7 @@ namespace SharpDisasm.Translators
             {
                 case 16:
                 case 32:
-                    Content.Append("*");
+                    Content.Append('*');
                     break;
                 default: break;
             }
@@ -123,11 +123,11 @@ namespace SharpDisasm.Translators
                     {
                         if (op.Base != Udis86.ud_type.UD_NONE)
                         {
-                            Content.Append(",");
+                            Content.Append(',');
                         }
                         else
                         {
-                            Content.Append("(");
+                            Content.Append('(');
                         }
                         Content.AppendFormat("%{0}", RegisterForType(op.Index));
                     }
@@ -137,12 +137,12 @@ namespace SharpDisasm.Translators
                     }
                     if (!resolvingRip && (op.Base != Udis86.ud_type.UD_NONE || op.Index != Udis86.ud_type.UD_NONE))
                     {
-                        Content.Append(")");
+                        Content.Append(')');
                     }
                     break;
 
                 case Udis86.ud_type.UD_OP_IMM:
-                    Content.Append("$");
+                    Content.Append('$');
                     ud_syn_print_imm(u, op);
                     break;
 
@@ -243,7 +243,7 @@ namespace SharpDisasm.Translators
                 case Udis86.ud_mnemonic_code.UD_Icall:
                     if (u.br_far != 0)
                     {
-                        Content.Append("l");
+                        Content.Append('l');
                         size = -1;
                     }
                     if (u.Operands[0].Type == Udis86.ud_type.UD_OP_REG)
@@ -257,12 +257,12 @@ namespace SharpDisasm.Translators
                     Content.AppendFormat("{0}", Udis86.udis86.ud_lookup_mnemonic(u.Mnemonic));
                     if (u.Operands.Length > 0 && u.Operands[0].Type != Udis86.ud_type.UD_NONE)
                     {
-                        Content.Append(" ");
+                        Content.Append(' ');
                         gen_operand(u, u.Operands[0]);
                     }
                     if (u.Operands.Length > 1 && u.Operands[1].Type != Udis86.ud_type.UD_NONE)
                     {
-                        Content.Append(",");
+                        Content.Append(',');
                         gen_operand(u, u.Operands[1]);
                     }
                     return;
@@ -276,23 +276,23 @@ namespace SharpDisasm.Translators
 
             if (size == 8)
             {
-                Content.Append("b");
+                Content.Append('b');
             }
             else if (size == 16)
             {
-                Content.Append("w");
+                Content.Append('w');
             }
             else if (size == 32)
             {
-                Content.Append("l");
+                Content.Append('l');
             }
             else if (size == 64)
             {
-                Content.Append("q");
+                Content.Append('q');
             }
             else if (size == 80)
             {
-                Content.Append("t");
+                Content.Append('t');
             }
 
             if (star)
@@ -301,7 +301,7 @@ namespace SharpDisasm.Translators
             }
             else
             {
-                Content.Append(" ");
+                Content.Append(' ');
             }
 
             if (u.Operands.Length > 3 && u.Operands[3].Type != Udis86.ud_type.UD_NONE)

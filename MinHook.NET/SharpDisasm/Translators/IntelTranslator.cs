@@ -95,7 +95,7 @@ namespace SharpDisasm.Translators
                     {
                         opr_cast(insn, op);
                     }
-                    Content.Append("[");
+                    Content.Append('[');
                     if (insn.pfx_seg > 0)
                     {
                         Content.AppendFormat("{0}:", RegisterForType((ud_type)insn.pfx_seg));
@@ -120,7 +120,7 @@ namespace SharpDisasm.Translators
                         ud_syn_print_mem_disp(insn, op, (op.Base != ud_type.UD_NONE ||
                                                     op.Index != ud_type.UD_NONE) ? 1 : 0);
                     }
-                    Content.Append("]");
+                    Content.Append(']');
                     break;
 
                 case ud_type.UD_OP_IMM:
@@ -214,7 +214,7 @@ namespace SharpDisasm.Translators
             if (insn.Operands.Length > 0 && insn.Operands[0].Type != ud_type.UD_NONE)
             {
                 int cast = 0;
-                Content.Append(" ");
+                Content.Append(' ');
                 if (insn.Operands[0].Type == ud_type.UD_OP_MEM)
                 {
                     if ((insn.Operands.Length > 1 && 

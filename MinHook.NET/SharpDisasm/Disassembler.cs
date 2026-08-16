@@ -147,9 +147,9 @@ namespace SharpDisasm
             : this(new AssemblyCodeMemory(codePtr, codeLength), architecture, 0, address, copyBinaryToInstruction, vendor)
         {
             if (codePtr == IntPtr.Zero)
-                throw new ArgumentOutOfRangeException("codePtr");
+                throw new ArgumentOutOfRangeException(nameof(codePtr));
             if (codeLength <= 0)
-                throw new ArgumentOutOfRangeException("codeLength", "Code length must be larger than 0.");
+                throw new ArgumentOutOfRangeException(nameof(codeLength), "Code length must be larger than 0.");
         }
 
         /// <summary>
